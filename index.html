@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>소환팀 보조환 비율 계산기</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Malgun Gothic', '맑은 고딕', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 12px;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    h1 {
+      font-size: 1.35rem;
+      color: #1a3a5c;
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .subtitle {
+      font-size: 0.82rem;
+      color: #6b7a8d;
+      margin-bottom: 20px;
+      text-align: center;
+    }
+
+    .card {
+      background: white;
+      border-radius: 14px;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.10);
+      padding: 20px;
+      width: 100%;
+      max-width: 520px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      font-size: 0.95rem;
+      color: #1a3a5c;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #e8eef5;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.875rem;
+      color: #444;
+      margin-bottom: 7px;
+      font-weight: 600;
+    }
+
+    /* font-size 16px: iOS에서 자동 확대(줌) 방지 */
+    select, input[type="number"] {
+      width: 100%;
+      padding: 13px 14px;
+      border: 1.5px solid #d0dce8;
+      border-radius: 10px;
+      font-size: 16px;
+      font-family: inherit;
+      color: #222;
+      background: #f9fbfd;
+      transition: border-color 0.2s;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      min-height: 48px;
+    }
+
+    select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7a8d' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      padding-right: 36px;
+    }
+
+    select:focus, input[type="number"]:focus {
+      border-color: #3b82f6;
+      background-color: white;
+    }
+
+    .input-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .input-wrap input { flex: 1; }
+
+    .unit {
+      font-size: 1rem;
+      color: #6b7a8d;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    /* 결과 테이블 */
+    .result-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 6px;
+    }
+
+    .result-table th {
+      background: #f0f4f8;
+      color: #1a3a5c;
+      font-size: 0.78rem;
+      padding: 9px 10px;
+      text-align: left;
+      font-weight: 700;
+    }
+
+    .result-table th:not(:first-child) { text-align: right; }
+
+    .result-table td {
+      padding: 11px 10px;
+      font-size: 0.9rem;
+      border-bottom: 1px solid #f0f4f8;
+      color: #333;
+      word-break: keep-all;
+    }
+
+    .result-table tr:last-child td { border-bottom: none; }
+
+    .result-table td.amount {
+      text-align: right;
+      font-weight: 700;
+      color: #1d4ed8;
+      font-size: 1rem;
+      white-space: nowrap;
+    }
+
+    .result-table td.rate {
+      text-align: right;
+      color: #6b7a8d;
+      font-size: 0.8rem;
+      white-space: nowrap;
+    }
+
+    .result-table tr.total-row td {
+      background: #eff6ff;
+      font-weight: 700;
+      border-top: 2px solid #bfdbfe;
+    }
+
+    .result-table tr.total-row td.amount {
+      color: #1e40af;
+      font-size: 1.05rem;
+    }
+
+    .result-table tr.section-header td {
+      background: #f8fafc;
+      color: #94a3b8;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 6px 10px;
+      letter-spacing: 0.04em;
+    }
+
+    .result-table td.sub {
+      color: #64748b;
+      font-size: 0.85rem;
+    }
+
+    .tag {
+      display: inline-block;
+      border-radius: 20px;
+      padding: 2px 9px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      margin-left: 6px;
+      background: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .tag.green  { background: #dcfce7; color: #166534; }
+    .tag.orange { background: #ffedd5; color: #9a3412; }
+
+    .empty-state {
+      text-align: center;
+      color: #aab;
+      padding: 30px 0;
+      font-size: 0.92rem;
+      line-height: 1.9;
+    }
+
+    .info-box {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 0.82rem;
+      color: #0369a1;
+      margin-top: 14px;
+      line-height: 1.7;
+    }
+
+    .reset-btn {
+      background: #f1f5f9;
+      border: 1.5px solid #d0dce8;
+      border-radius: 10px;
+      padding: 13px 18px;
+      font-size: 0.95rem;
+      color: #6b7a8d;
+      cursor: pointer;
+      font-family: inherit;
+      margin-top: 4px;
+      width: 100%;
+      min-height: 48px;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .reset-btn:hover  { background: #ef4444; border-color: #ef4444; color: white; }
+    .reset-btn:active { background: #ef4444; border-color: #ef4444; color: white; }
+    .reset-btn.clicked { background: #ef4444; border-color: #ef4444; color: white; }
+
+    /* 작은 화면 추가 조정 */
+    @media (max-width: 380px) {
+      h1 { font-size: 1.15rem; }
+      .card { padding: 16px; }
+      .result-table td { padding: 10px 8px; font-size: 0.85rem; }
+      .result-table th { padding: 8px; font-size: 0.72rem; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>소환팀 보조환 비율 계산기</h1>
+<p class="subtitle">분말 투입량을 입력하면 각 재료 필요량을 자동 계산합니다.</p>
+
+<div class="card">
+  <h2>입력</h2>
+
+  <div class="form-group">
+    <label for="productSelect">제품 선택</label>
+    <select id="productSelect">
+      <option value="">-- 제품을 선택하세요 --</option>
+      <option value="녹활모, 배뇨">녹활모, 배뇨</option>
+      <option value="LV0, LV1">LV0, LV1</option>
+      <option value="LV2">LV2</option>
+      <option value="소화, 갱년기">소화, 갱년기</option>
+      <option value="매일">매일</option>
+      <option value="불면, 회복">불면, 회복</option>
+      <option value="영양">영양</option>
+      <option value="변비, 비움">변비, 비움</option>
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label for="powderInput">분말 투입량</label>
+    <div class="input-wrap">
+      <input type="number" id="powderInput" min="0" step="0.1" placeholder="예: 30">
+      <span class="unit">kg</span>
+    </div>
+  </div>
+
+  <div class="form-group" id="concentrateGroup" style="display:none">
+    <label for="concentrateInput">농축액 투입량</label>
+    <div class="input-wrap">
+      <input type="number" id="concentrateInput" min="0" step="0.1" placeholder="예: 10">
+      <span class="unit">kg</span>
+    </div>
+  </div>
+
+  <button class="reset-btn" onclick="resetAll()">초기화</button>
+</div>
+
+<div class="card">
+  <h2 id="resultTitle">계산 결과</h2>
+  <div id="resultBody">
+    <p class="empty-state">제품과 분말량을 입력하면<br>결과가 표시됩니다.</p>
+  </div>
+</div>
+
+<script>
+  const products = {
+    '변비, 비움': {
+      type: '찹쌀풀',
+      items: [
+        { name: '찹쌀', rate: 0.15 },
+        { name: '물',   rate: 0.30 },
+        { name: '가수', rate: 0.20 },
+      ],
+      totalRate: 0.65
+    },
+    '영양': {
+      type: '가수',
+      items: [
+        { name: '가수', rate: 0.35 },
+      ],
+      totalRate: 0.35
+    },
+    '불면, 회복': {
+      type: '찹쌀풀',
+      items: [
+        { name: '찹쌀', rate: 0.12 },
+        { name: '물',   rate: 0.24 },
+        { name: '가수', rate: 0.24 },
+      ],
+      totalRate: 0.60
+    },
+    '매일': {
+      type: '찹쌀풀',
+      items: [
+        { name: '찹쌀', rate: 0.15 },
+        { name: '물',   rate: 0.30 },
+        { name: '가수', rate: 0.13 },
+      ],
+      totalRate: 0.58
+    },
+    '소화, 갱년기': {
+      type: '찹쌀풀',
+      items: [
+        { name: '찹쌀', rate: 0.12 },
+        { name: '물',   rate: 0.24 },
+        { name: '가수', rate: 0.14 },
+      ],
+      totalRate: 0.50
+    },
+    'LV2': {
+      type: '농축액',
+      inputType: 'concentrate',
+      items: [
+        { name: '농축액', rate: 0.175 },
+        { name: '가수',   rate: 0.325 },
+      ],
+      totalRate: 0.50
+    },
+    'LV0, LV1': {
+      type: '농축액',
+      inputType: 'concentrate',
+      items: [
+        { name: '농축액', rate: 0.175 },
+        { name: '가수',   rate: 0.375 },
+      ],
+      totalRate: 0.55
+    },
+    '녹활모, 배뇨': {
+      type: '찹쌀풀',
+      items: [
+        { name: '찹쌀', rate: 0.15 },
+        { name: '물',   rate: 0.30 },
+        { name: '가수', rate: 0.17 },
+      ],
+      totalRate: 0.62
+    },
+  };
+
+  function fmt(n) { return n.toFixed(2); }
+  function pct(r) { return (r * 100).toFixed(2) + '%'; }
+
+  function tagHtml(type) {
+    if (type === '찹쌀풀') return `<span class="tag">찹쌀풀형</span>`;
+    if (type === '농축액')  return `<span class="tag orange">농축액형</span>`;
+    return `<span class="tag green">가수형</span>`;
+  }
+
+  function updateInputFields() {
+    const key = document.getElementById('productSelect').value;
+    const isConcentrate = key && products[key] && products[key].inputType === 'concentrate';
+    document.getElementById('concentrateGroup').style.display = isConcentrate ? '' : 'none';
+    if (!isConcentrate) document.getElementById('concentrateInput').value = '';
+  }
+
+  function calculate() {
+    const key        = document.getElementById('productSelect').value;
+    const powder     = parseFloat(document.getElementById('powderInput').value);
+    const body       = document.getElementById('resultBody');
+    const title      = document.getElementById('resultTitle');
+
+    if (!key) {
+      title.innerHTML = '계산 결과';
+      body.innerHTML  = '<p class="empty-state">제품과 분말량을 입력하면<br>결과가 표시됩니다.</p>';
+      return;
+    }
+
+    const p = products[key];
+    title.innerHTML = key + tagHtml(p.type);
+
+    if (!powder || powder <= 0) {
+      body.innerHTML = '<p class="empty-state">분말 투입량을 입력해 주세요.</p>';
+      return;
+    }
+
+    let rows = '';
+    let infoHtml = '';
+
+    // 농축액 입력형 (LV0, LV1, LV2)
+    if (p.inputType === 'concentrate') {
+      const concentrate = parseFloat(document.getElementById('concentrateInput').value);
+
+      if (!concentrate || concentrate <= 0) {
+        body.innerHTML = '<p class="empty-state">농축액 투입량을 입력해 주세요.</p>';
+        return;
+      }
+
+      const liquidTarget = powder * p.totalRate;   // 농축액 + 가수 목표량
+      const calcGasu     = liquidTarget - concentrate;
+      const grandTotal   = powder + concentrate + calcGasu;
+
+      if (calcGasu < 0) {
+        body.innerHTML = `<p class="empty-state" style="color:#ef4444">농축액(${fmt(concentrate)}kg)이<br>목표 합계(${fmt(liquidTarget)}kg)를 초과합니다.</p>`;
+        return;
+      }
+
+      rows += `
+        <tr class="section-header"><td colspan="3">투입 재료</td></tr>
+        <tr>
+          <td>분말</td>
+          <td class="rate">기준</td>
+          <td class="amount">${fmt(powder)} kg</td>
+        </tr>
+        <tr>
+          <td>농축액</td>
+          <td class="rate">직접 입력</td>
+          <td class="amount">${fmt(concentrate)} kg</td>
+        </tr>
+        <tr class="section-header"><td colspan="3">계산 결과</td></tr>
+        <tr>
+          <td>가수</td>
+          <td class="rate">—</td>
+          <td class="amount">${fmt(calcGasu)} kg</td>
+        </tr>
+        <tr class="total-row">
+          <td>총 재료 합계</td>
+          <td class="rate">—</td>
+          <td class="amount">${fmt(grandTotal)} kg</td>
+        </tr>`;
+
+      infoHtml = `<div class="info-box">
+        ※ 가수 = 분말 × ${pct(p.totalRate)} − 농축액<br>
+        = ${fmt(powder)}kg × ${pct(p.totalRate)} − ${fmt(concentrate)}kg = <strong>${fmt(calcGasu)}kg</strong>
+      </div>`;
+
+    } else {
+      rows += `
+        <tr class="section-header"><td colspan="3">투입 재료</td></tr>
+        <tr>
+          <td>분말</td>
+          <td class="rate">기준</td>
+          <td class="amount">${fmt(powder)} kg</td>
+        </tr>
+        <tr class="section-header"><td colspan="3">배합 재료</td></tr>`;
+
+      // 찹쌀풀형: 찹쌀+물 묶어서 표시
+      if (p.type === '찹쌀풀') {
+        const japsal = p.items.find(i => i.name === '찹쌀');
+        const mul    = p.items.find(i => i.name === '물');
+        const pulAmt = (japsal.rate + mul.rate) * powder;
+
+        rows += `
+          <tr>
+            <td><strong>찹쌀풀 합계</strong></td>
+            <td class="rate">${pct(japsal.rate + mul.rate)}</td>
+            <td class="amount">${fmt(pulAmt)} kg</td>
+          </tr>
+          <tr>
+            <td class="sub">&nbsp;&nbsp;└ 찹쌀</td>
+            <td class="rate">${pct(japsal.rate)}</td>
+            <td class="amount" style="color:#3b82f6;font-size:0.95rem">${fmt(japsal.rate * powder)} kg</td>
+          </tr>
+          <tr>
+            <td class="sub">&nbsp;&nbsp;└ 물</td>
+            <td class="rate">${pct(mul.rate)}</td>
+            <td class="amount" style="color:#3b82f6;font-size:0.95rem">${fmt(mul.rate * powder)} kg</td>
+          </tr>`;
+      }
+
+      // 나머지 재료 (찹쌀풀형은 가수만, 나머지는 전체)
+      p.items.forEach(item => {
+        if (p.type === '찹쌀풀' && (item.name === '찹쌀' || item.name === '물')) return;
+        rows += `
+          <tr>
+            <td>${item.name}</td>
+            <td class="rate">${pct(item.rate)}</td>
+            <td class="amount">${fmt(item.rate * powder)} kg</td>
+          </tr>`;
+      });
+
+      const liquidTotal = p.totalRate * powder;
+      const grandTotal  = powder + liquidTotal;
+
+      rows += `
+        <tr class="total-row">
+          <td>총 가수율 합계</td>
+          <td class="rate">${pct(p.totalRate)}</td>
+          <td class="amount">${fmt(liquidTotal)} kg</td>
+        </tr>
+        <tr class="total-row">
+          <td>총 재료 합계</td>
+          <td class="rate">—</td>
+          <td class="amount">${fmt(grandTotal)} kg</td>
+        </tr>`;
+
+      if (p.type === '찹쌀풀') {
+        const japsal = p.items.find(i => i.name === '찹쌀');
+        const mul    = p.items.find(i => i.name === '물');
+        infoHtml = `<div class="info-box">
+          ※ 찹쌀풀 준비: 찹쌀 <strong>${fmt(japsal.rate * powder)}kg</strong> +
+          물 <strong>${fmt(mul.rate * powder)}kg</strong> 을 끓여서 사용하세요.
+        </div>`;
+      }
+    }
+
+    body.innerHTML = `
+      <table class="result-table">
+        <thead>
+          <tr>
+            <th>재료</th>
+            <th style="text-align:right">비율</th>
+            <th style="text-align:right">투입량</th>
+          </tr>
+        </thead>
+        <tbody>${rows}</tbody>
+      </table>
+      ${infoHtml}`;
+  }
+
+  function resetAll() {
+    const btn = document.querySelector('.reset-btn');
+    btn.classList.add('clicked');
+    setTimeout(() => btn.classList.remove('clicked'), 600);
+
+    document.getElementById('productSelect').value  = '';
+    document.getElementById('powderInput').value    = '';
+    document.getElementById('concentrateInput').value = '';
+    document.getElementById('concentrateGroup').style.display = 'none';
+    document.getElementById('resultTitle').innerHTML = '계산 결과';
+    document.getElementById('resultBody').innerHTML  =
+      '<p class="empty-state">제품과 분말량을 입력하면<br>결과가 표시됩니다.</p>';
+  }
+
+  document.getElementById('productSelect').addEventListener('change', () => { updateInputFields(); calculate(); });
+  document.getElementById('powderInput').addEventListener('input', calculate);
+  document.getElementById('concentrateInput').addEventListener('input', calculate);
+</script>
+
+</body>
+</html>
